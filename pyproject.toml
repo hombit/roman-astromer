@@ -1,0 +1,16 @@
+[project]
+name = "astromer-hourglass"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "nested-pandas",
+    "numpy",
+    "pandas",
+    "scikit-learn",
+    "matplotlib",
+    "tensorflow",
+    "tensorflow-metal; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "tf-keras",
+    "toml",
+]
+
