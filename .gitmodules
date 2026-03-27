@@ -1,0 +1,3 @@
+[submodule "astromer"]
+	path = astromer
+	url = https://github.com/astromer-science/main-code

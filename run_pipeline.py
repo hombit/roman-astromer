@@ -191,13 +191,48 @@ def main(args):
     print(report)
 
     # ── Confusion matrix ───────────────────────────────────────────────────────
+    # Reorder classes: thermonuclear SNe → core-collapse → exotic → non-SN
+    class_order = ['SN_Ia', 'SN_Iax', 'SNIa-91bg',
+                   'CCSN', 'SLSN-I', 'PISN', 'ILOT',
+                   'KN', 'TDE',
+                   'AGN', 'Fixed_mag']
+    # Only keep classes present in this run (some may be dropped for small samples)
+    class_order = [c for c in class_order if c in le.classes_]
+    order_idx = [list(le.classes_).index(c) for c in class_order]
+
     cm = confusion_matrix(y_test, y_pred)
+    cm = cm[np.ix_(order_idx, order_idx)]
+
+    # Normalise row-wise (recall per class) for colour, keep counts as labels
+    cm_pct = cm.astype(float) / cm.sum(axis=1, keepdims=True) * 100
+    labels = np.array([
+        [f'{pct:.1f}%\n({n:d})' for pct, n in zip(row_pct, row_n)]
+        for row_pct, row_n in zip(cm_pct, cm)
+    ])
+
     fig, ax = plt.subplots(figsize=(10, 8))
-    ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=le.classes_).plot(
-        ax=ax, colorbar=True, cmap='Blues', xticks_rotation=45,
-    )
+    im = ax.imshow(cm_pct, cmap='Blues', vmin=0, vmax=100)
+    cbar = fig.colorbar(im, ax=ax)
+    cbar.set_label('Recall (%)')
+
+    n_classes = len(class_order)
+    ax.set_xticks(range(n_classes))
+    ax.set_yticks(range(n_classes))
+    ax.set_xticklabels(class_order, rotation=45, ha='right')
+    ax.set_yticklabels(class_order)
+    ax.set_xlabel('Predicted')
+    ax.set_ylabel('True')
+
+    thresh = 50.0
+    for i in range(n_classes):
+        for j in range(n_classes):
+            color = 'white' if cm_pct[i, j] > thresh else 'black'
+            ax.text(j, i, labels[i, j], ha='center', va='center',
+                    fontsize=7, color=color)
+
     ax.set_title('Confusion matrix — test set\n(Astromer MACHO v2, concat 4-band embeddings)')
     plt.tight_layout()
+    os.makedirs(os.path.dirname(args.output_cm), exist_ok=True)
     plt.savefig(args.output_cm, dpi=150)
     print(f'Saved {args.output_cm}')
 
@@ -249,6 +284,6 @@ if __name__ == '__main__':
     parser.add_argument('--batch-size',    default=1024, type=int)
     parser.add_argument('--sample-frac',   default=1.0, type=float,
                         help='Fraction of objects to use (e.g. 0.05 for a test run)')
-    parser.add_argument('--output-cm',     default='confusion_matrix.png')
-    parser.add_argument('--output-report', default='results.md')
+    parser.add_argument('--output-cm',     default='results/confusion_matrix.png')
+    parser.add_argument('--output-report', default='results/README.md')
     main(parser.parse_args())
